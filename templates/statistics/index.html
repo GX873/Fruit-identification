@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}统计分析 - 水果识别系统{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4">水果统计分析</h2>
+    <div class="row">
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">不同水果销售分布（数量）</div>
+                <div class="card-body">
+                    <div id="chartSales" style="height: 320px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">不同水果产地分布（销量）</div>
+                <div class="card-body">
+                    <div id="chartOrigin" style="height: 320px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">全国省份销售统计</div>
+                <div class="card-body">
+                    <div id="chartProvince" style="height: 320px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">水果消费排名（销量 Top15）</div>
+                <div class="card-body">
+                    <div id="chartRank" style="height: 320px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script>
+(function(){
+  function init(id, url, type, opts){
+    var dom = document.getElementById(id);
+    if (!dom) return;
+    var chart = echarts.init(dom);
+    fetch(url, { credentials: 'same-origin' }).then(function(r){ return r.json(); }).then(function(data){
+      if (type === 'pie') {
+        chart.setOption({ tooltip: { trigger: 'item' }, series: [{ type: 'pie', radius: '60%', data: data.map(function(d){ return { name: d.name, value: d.quantity || d.value }; }) }] });
+      } else if (type === 'bar') {
+        chart.setOption({
+          tooltip: { trigger: 'axis' },
+          xAxis: { type: 'category', data: data.map(function(d){ return d.name; }) },
+          yAxis: { type: 'value' },
+          series: [{ type: 'bar', data: data.map(function(d){ return d.value || d.quantity; }) }]
+        });
+      } else if (type === 'barHorizontal') {
+        chart.setOption({
+          tooltip: { trigger: 'axis' },
+          grid: { left: '20%' },
+          xAxis: { type: 'value' },
+          yAxis: { type: 'category', data: data.map(function(d){ return d.name; }).reverse() },
+          series: [{ type: 'bar', data: data.map(function(d){ return d.value; }).reverse() }]
+        });
+      }
+      if (opts) chart.setOption(opts);
+    });
+    return chart;
+  }
+  init('chartSales', '{{ url_for("stats.api_sales") }}', 'pie');
+  init('chartOrigin', '{{ url_for("stats.api_origin") }}', 'bar');
+  init('chartProvince', '{{ url_for("stats.api_province") }}', 'bar');
+  init('chartRank', '{{ url_for("stats.api_rank") }}', 'barHorizontal');
+  window.addEventListener('resize', function(){
+    ['chartSales','chartOrigin','chartProvince','chartRank'].forEach(function(id){
+      var c = echarts.getInstanceByDom(document.getElementById(id));
+      if (c) c.resize();
+    });
+  });
+})();
+</script>
+{% endblock %}

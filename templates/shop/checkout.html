@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}结算 - 水果识别系统{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4">确认订单</h2>
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    <table class="table mb-0">
+                        <thead class="table-light"><tr><th>商品</th><th>单价</th><th>数量</th><th>小计</th></tr></thead>
+                        <tbody>
+                            {% for item in cart_list %}
+                            <tr>
+                                <td>{{ item.name }}</td>
+                                <td>¥{{ "%.2f"|format(item.price) }}</td>
+                                <td>{{ item.quantity }}</td>
+                                <td>¥{{ "%.2f"|format(item.price * item.quantity) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <form method="post" class="card mt-3">
+                <div class="card-body">
+                    <label class="form-label">收货省份（用于统计）</label>
+                    <input type="text" name="province" class="form-control" value="{{ current_user.province or '' }}" placeholder="如：广东省">
+                </div>
+                <div class="card-footer">
+                    <button type="submit" class="btn btn-primary">提交订单</button>
+                    <a href="{{ url_for('shop.cart') }}" class="btn btn-outline-secondary">返回购物车</a>
+                </div>
+            </form>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5>订单合计</h5>
+                    <p class="mb-0"><strong>¥{{ "%.2f"|format(total) }}</strong></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

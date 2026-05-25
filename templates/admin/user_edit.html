@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑用户' if user else '添加用户' }} - 水果识别系统{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4">{{ '编辑用户' if user else '添加用户' }}</h2>
+    <div class="card" style="max-width: 480px;">
+        <div class="card-body">
+            <form method="post" action="{{ url_for('admin.user_edit', user_id=user.id) if user else url_for('admin.user_add') }}">
+                <div class="mb-3">
+                    <label class="form-label">用户名</label>
+                    <input type="text" name="username" class="form-control" required value="{{ user.username if user else '' }}" {{ 'readonly' if user else '' }}>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">密码 {{ '(留空不修改)' if user else '' }}</label>
+                    <input type="password" name="password" class="form-control" {{ '' if user else 'required' }} placeholder="{{ '留空保持原密码' if user else '' }}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">角色</label>
+                    <select name="role" class="form-select">
+                        <option value="user" {{ 'selected' if user and user.role == 'user' else '' }}>普通用户</option>
+                        <option value="admin" {{ 'selected' if user and user.role == 'admin' else '' }}>管理员</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">手机</label>
+                    <input type="text" name="phone" class="form-control" value="{{ user.phone if user else '' }}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">邮箱</label>
+                    <input type="email" name="email" class="form-control" value="{{ user.email if user else '' }}">
+                </div>
+                <button type="submit" class="btn btn-primary">保存</button>
+                <a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary">取消</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

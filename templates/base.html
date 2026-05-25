@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}水果识别系统{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --navbar-height: 56px;
+            --primary-dark: #1a1d29;
+            --card-bg: rgba(255,255,255,0.95);
+        }
+        body { min-height: 100vh; background: #f0f2f5; }
+        .navbar-brand { font-weight: 700; }
+        .main-wrap { min-height: calc(100vh - var(--navbar-height)); }
+        .sidebar {
+            width: var(--sidebar-width);
+            min-height: calc(100vh - var(--navbar-height));
+            background: linear-gradient(180deg, #2c3e50 0%, #1a252f 100%);
+        }
+        .sidebar .nav-link { color: rgba(255,255,255,0.85); border-radius: 0.5rem; }
+        .sidebar .nav-link:hover { background: rgba(255,255,255,0.1); color: #fff; }
+        .sidebar .nav-link.active { background: rgba(255,255,255,0.15); color: #fff; }
+        .content-area { flex: 1; padding: 1.5rem; }
+        .card { border: none; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('dashboard.index') }}">基于卷积神经网络的水果识别系统</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarMain">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard.index') }}">首页</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('shop.index') }}">水果商城</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('recognition.index') }}">水果识别</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('stats.index') }}">统计分析</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('wordcloud_bp.index') }}">词云图</a></li>
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('shop.cart') }}">购物车</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('shop.orders') }}"><i class="bi bi-receipt me-2"></i>
+        {% if current_user.role == 'admin' %}订单管理{% else %}我的订单{% endif %}
+    </a>
+</li>
+                    {% endif %}
+                    {% if current_user.is_authenticated and current_user.role == 'admin' %}
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.users') }}">用户管理</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('fruit.type_list') }}">水果类型</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('fruit.list') }}">水果管理</a></li>
+                    {% endif %}
+                </ul>
+                <ul class="navbar-nav">
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">{{ current_user.username }}</a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{{ url_for('shop.orders') }}">我的订单</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">退出</a></li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.login') }}">登录</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('auth.register') }}">注册</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-wrap d-flex">
+        {% block sidebar %}
+        {% if current_user.is_authenticated %}
+        <aside class="sidebar d-none d-lg-block py-3 px-2">
+            <ul class="nav flex-column">
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard.index') }}"><i class="bi bi-speedometer2 me-2"></i>仪表盘</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('shop.index') }}"><i class="bi bi-shop me-2"></i>水果商城</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('recognition.index') }}"><i class="bi bi-camera me-2"></i>水果识别</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('stats.index') }}"><i class="bi bi-bar-chart me-2"></i>统计分析</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('wordcloud_bp.index') }}"><i class="bi bi-cloud me-2"></i>词云图</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('shop.cart') }}"><i class="bi bi-cart me-2"></i>购物车</a></li>
+                {% if current_user.role == 'admin' %}
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.users') }}"><i class="bi bi-people me-2"></i>用户管理</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('fruit.type_list') }}"><i class="bi bi-tags me-2"></i>水果类型</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('fruit.list') }}"><i class="bi bi-apple me-2"></i>水果管理</a></li>
+                {% endif %}
+            </ul>
+        </aside>
+        {% endif %}
+        {% endblock %}
+
+        <main class="content-area flex-grow-1">
+            {% for category, message in get_flashed_messages(with_categories=true) %}
+            <div class="alert alert-{{ category or 'info' }} alert-dismissible fade show" role="alert">{{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

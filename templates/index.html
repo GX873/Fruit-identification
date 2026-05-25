@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}首页 - 水果识别系统{% endblock %}
+{% block extra_css %}
+<style>
+.dashboard-screen { background: linear-gradient(135deg, #1a1d29 0%, #2d3142 100%); min-height: calc(100vh - 56px); padding: 1.5rem; }
+.dashboard-screen h1 { color: #fff; font-size: 1.75rem; margin-bottom: 1rem; }
+.dash-card { background: rgba(255,255,255,0.08); border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem; border: 1px solid rgba(255,255,255,0.1); }
+.dash-card .chart-title { color: rgba(255,255,255,0.9); font-size: 1rem; margin-bottom: 0.75rem; }
+.dash-chart { width: 100%; height: 280px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="dashboard-screen">
+    <h1>数据仪表盘</h1>
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="dash-card">
+                <div class="chart-title">水果种类分布</div>
+                <div id="chartPie" class="dash-chart"></div>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <div class="dash-card">
+                <div class="chart-title">水果产地分布</div>
+                <div id="chartBar" class="dash-chart"></div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-12">
+            <div class="dash-card">
+                <div class="chart-title">近7日销售走势</div>
+                <div id="chartLine" class="dash-chart" style="height: 260px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<script>
+(function(){
+  function pie() {
+    var dom = document.getElementById('chartPie');
+    if (!dom) return;
+    var chart = echarts.init(dom);
+    fetch('{{ url_for("dashboard.api_pie") }}').then(function(r){ return r.json(); }).then(function(data){
+      chart.setOption({
+        tooltip: { trigger: 'item' },
+        legend: { bottom: 8, textStyle: { color: 'rgba(255,255,255,0.8)' } },
+        color: ['#5470c6','#91cc75','#fac858','#ee6666','#73c0de'],
+        series: [{ type: 'pie', radius: ['40%','70%'], center: ['50%','45%'], data: data, label: { color: 'rgba(255,255,255,0.8)' } }]
+      });
+    });
+  }
+  function bar() {
+    var dom = document.getElementById('chartBar');
+    if (!dom) return;
+    var chart = echarts.init(dom);
+    fetch('{{ url_for("dashboard.api_bar") }}').then(function(r){ return r.json(); }).then(function(res){
+      chart.setOption({
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: res.categories || [], axisLabel: { color: 'rgba(255,255,255,0.8)' } },
+        yAxis: { type: 'value', axisLabel: { color: 'rgba(255,255,255,0.8)' }, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } } },
+        series: [{ type: 'bar', data: res.values || [], itemStyle: { color: '#5470c6' } }]
+      });
+    });
+  }
+  function line() {
+    var dom = document.getElementById('chartLine');
+    if (!dom) return;
+    var chart = echarts.init(dom);
+    fetch('{{ url_for("dashboard.api_line") }}').then(function(r){ return r.json(); }).then(function(res){
+      chart.setOption({
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'category', data: res.dates || [], axisLabel: { color: 'rgba(255,255,255,0.8)' } },
+        yAxis: { type: 'value', axisLabel: { color: 'rgba(255,255,255,0.8)' }, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)' } } },
+        series: [{ type: 'line', data: res.values || [], smooth: true, itemStyle: { color: '#91cc75' }, areaStyle: { opacity: 0.3 } }]
+      });
+    });
+  }
+  pie(); bar(); line();
+  window.addEventListener('resize', function(){ echarts.getInstanceByDom(document.getElementById('chartPie')) && echarts.getInstanceByDom(document.getElementById('chartPie')).resize(); echarts.getInstanceByDom(document.getElementById('chartBar')) && echarts.getInstanceByDom(document.getElementById('chartBar')).resize(); echarts.getInstanceByDom(document.getElementById('chartLine')) && echarts.getInstanceByDom(document.getElementById('chartLine')).resize(); });
+})();
+</script>
+{% endblock %}

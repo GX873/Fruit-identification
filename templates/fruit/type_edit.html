@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑类型' if ft else '添加类型' }} - 水果识别系统{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4">{{ '编辑类型' if ft else '添加类型' }}</h2>
+    <div class="card" style="max-width: 400px;">
+        <div class="card-body">
+            <form method="post" action="{{ url_for('fruit.type_edit', type_id=ft.id) if ft else url_for('fruit.type_add') }}">
+                <div class="mb-3">
+                    <label class="form-label">类型名称</label>
+                    <input type="text" name="name" class="form-control" required value="{{ ft.name if ft else '' }}">
+                </div>
+                <button type="submit" class="btn btn-primary">保存</button>
+                <a href="{{ url_for('fruit.type_list') }}" class="btn btn-outline-secondary">取消</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

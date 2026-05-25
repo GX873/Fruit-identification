@@ -1,0 +1,15 @@
+YOLOv5水果识别混淆矩阵生成完成
+权重文件：D:\test\fruit_recognition_cnnsys\FruitRecognition\FruitData\logs\exp-best\weights\best.pt
+测试图片目录：D:\test\fruit_recognition_cnnsys\FruitRecognition\FruitData\images1\test
+测试标签目录：D:\test\fruit_recognition_cnnsys\FruitRecognition\FruitData\labels\test
+输出目录：D:\test\fruit_recognition_cnnsys\FruitRecognition\FruitData\logs\confusion_matrix
+测试图片数量：303
+真实目标数量：1429
+预测目标数量：1456
+成功匹配目标数量：1423
+匹配目标分类正确数：1414
+匹配目标分类准确率：0.9937
+按真实目标计算的正确检测比例：0.9895
+置信度阈值：0.25
+NMS IoU阈值：0.45
+匹配IoU阈值：0.5

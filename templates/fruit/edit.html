@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑水果' if fruit else '添加水果' }} - 水果识别系统{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4">{{ '编辑水果' if fruit else '添加水果' }}</h2>
+    <div class="card" style="max-width: 560px;">
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data" action="{{ url_for('fruit.edit', fruit_id=fruit.id) if fruit else url_for('fruit.add') }}">
+                <div class="mb-3">
+                    <label class="form-label">水果名称</label>
+                    <input type="text" name="name" class="form-control" required value="{{ fruit.name if fruit else '' }}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">类型</label>
+                    <select name="type_id" class="form-select">
+                        <option value="">请选择</option>
+                        {% for t in types %}
+                        <option value="{{ t.id }}" {{ 'selected' if fruit and fruit.type_id == t.id else '' }}>{{ t.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">产地</label>
+                    <input type="text" name="origin" class="form-control" value="{{ fruit.origin if fruit else '' }}">
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">价格 (元)</label>
+                        <input type="number" name="price" class="form-control" step="0.01" min="0" value="{{ fruit.price if fruit else '0' }}">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">库存</label>
+                        <input type="number" name="stock" class="form-control" min="0" value="{{ fruit.stock if fruit else '0' }}">
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">图片 {{ '(留空不更换)' if fruit else '' }}</label>
+                    <input type="file" name="image" class="form-control" accept="image/*" id="fruitImage">
+                    <div class="mt-2" id="imagePreviewWrap" style="display:none;">
+                        <img id="imagePreview" src="" alt="预览" style="max-width:200px;max-height:200px;object-fit:contain;border:1px solid #ddd;border-radius:8px">
+                    </div>
+                    {% if fruit and fruit.image_path %}
+                    <p class="mt-1 text-muted small">当前图片：</p>
+                    <img src="{{ url_for('static', filename='uploads/' + fruit.image_path) }}" alt="" style="max-width:200px;max-height:200px;object-fit:contain;border-radius:8px">
+                    {% endif %}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">描述</label>
+                    <textarea name="description" class="form-control" rows="3">{{ fruit.description if fruit else '' }}</textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">保存</button>
+                <a href="{{ url_for('fruit.list') }}" class="btn btn-outline-secondary">取消</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function(){
+  var input = document.getElementById('fruitImage');
+  var wrap = document.getElementById('imagePreviewWrap');
+  var img = document.getElementById('imagePreview');
+  if (!input || !wrap || !img) return;
+  input.addEventListener('change', function(){
+    var f = this.files && this.files[0];
+    if (f) {
+      var url = URL.createObjectURL(f);
+      img.src = url;
+      wrap.style.display = 'block';
+    } else {
+      wrap.style.display = 'none';
+    }
+  });
+})();
+</script>
+{% endblock %}

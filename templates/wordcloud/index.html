@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}词云图 - 水果识别系统{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4">水果词云图</h2>
+    <div class="card mb-3">
+        <div class="card-body">
+            <form class="row g-2 align-items-end" id="wordcloudForm">
+                <div class="col-auto">
+                    <label class="form-label">按类型</label>
+                    <select name="type_id" class="form-select" style="width:160px">
+                        <option value="">全部</option>
+                        {% for t in types %}
+                        <option value="{{ t.id }}">{{ t.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <label class="form-label">按产地</label>
+                    <select name="origin" class="form-select" style="width:160px">
+                        <option value="">全部</option>
+                        {% for o in origins %}
+                        <option value="{{ o }}">{{ o }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">生成词云</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-body text-center">
+            <img id="wordcloudImg" src="{{ url_for('wordcloud_bp.api_image') }}" alt="词云图" style="max-width:100%; height:auto; border-radius:8px">
+            <p class="mt-2 text-muted small">根据水果名称、类型、产地生成词云</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('wordcloudForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  var form = this;
+  var qs = new URLSearchParams(new FormData(form)).toString();
+  document.getElementById('wordcloudImg').src = '{{ url_for("wordcloud_bp.api_image") }}?' + qs + '&t=' + Date.now();
+});
+</script>
+{% endblock %}

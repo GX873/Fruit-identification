@@ -1,0 +1,33 @@
+Text:
+  label_title: 基于深度学习的果蔬识别系统
+  label_time_result: 0 s
+  label_numer_result: '0'
+  label_class_result: 无
+  label_score_result: '0'
+  label_xmin_result: '0'
+  label_ymin_result: '0'
+  label_xmax_result: '0'
+  label_ymax_result: '0'
+  textEdit_pic: 图片识别
+  textEdit_video: 视频识别
+  textEdit_camera: 摄像头识别
+Icon:
+  windowIcon: ./icons/goods1.png
+  label_logo: ./icons/logo.png
+  mainWindow: ./icons/background12.png
+  toolButton_saveing: ./icons/save.png
+  toolButton_settings: ./icons/settings.png
+  toolButton_author: ./icons/author.png
+  toolButton_version: ./icons/versions.png
+  toolButton_file: ./icons/recovery.png
+  toolButton_video: ./icons/video.png
+  toolButton_camera: ./icons/g1.png
+  toolButton_model: ./icons/model.png
+  toolButton_folder: ./icons/folder.png
+  label_picTime: ./icons/net_speed.png
+  label_picNumber: ./icons/count.png
+  label_picSelect: ./icons/selection.png
+  label_picResult: ./icons/result.png
+  label_picConf: ./icons/Score.png
+  label_picLocation: ./icons/Ordinateur.png
+  label_display: ./icons/ini-image.png

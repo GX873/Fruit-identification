@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}水果商城 - 水果识别系统{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4">水果商城</h2>
+    <form class="d-flex gap-2 mb-4 flex-wrap" method="get" action="{{ url_for('shop.index') }}">
+        <select name="type_id" class="form-select" style="max-width:160px">
+            <option value="">全部类型</option>
+            {% for t in types %}
+            <option value="{{ t.id }}" {{ 'selected' if type_id == t.id else '' }}>{{ t.name }}</option>
+            {% endfor %}
+        </select>
+        <select name="origin" class="form-select" style="max-width:160px">
+            <option value="">全部产地</option>
+            {% for o in origins %}
+            <option value="{{ o }}" {{ 'selected' if origin == o else '' }}>{{ o }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-outline-secondary">筛选</button>
+        {% if current_user.is_authenticated %}
+        <a href="{{ url_for('shop.cart') }}" class="btn btn-primary ms-auto">购物车</a>
+        {% endif %}
+    </form>
+    <div class="row g-4">
+        {% for f in pagination.items %}
+        <div class="col-sm-6 col-md-4 col-lg-3">
+            <div class="card h-100 shadow-sm">
+                <div class="position-relative" style="height:180px;background:#f8f9fa;">
+                    {% if f.image_path %}
+                    <img src="{{ url_for('static', filename='uploads/' + f.image_path) }}?v={{ f.id }}" class="card-img-top" style="height:100%;object-fit:cover" alt="{{ f.name }}">
+                    {% else %}
+                    <div class="d-flex align-items-center justify-content-center h-100 text-muted">暂无图</div>
+                    {% endif %}
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ f.name }}</h5>
+                    <p class="card-text small text-muted mb-1">产地：{{ f.origin or '-' }}</p>
+                    <p class="card-text mb-2"><strong class="text-danger">¥{{ "%.2f"|format(f.price) }}</strong></p>
+                    {% if current_user.is_authenticated %}
+                    <form method="post" action="{{ url_for('shop.cart') }}" class="mt-auto">
+                        <input type="hidden" name="action" value="add">
+                        <input type="hidden" name="fruit_id" value="{{ f.id }}">
+                        <input type="hidden" name="quantity" value="1">
+                        <button type="submit" class="btn btn-primary w-100">加入购物车</button>
+                    </form>
+                    {% else %}
+                    <a href="{{ url_for('auth.login') }}?next={{ url_for('shop.index') }}" class="btn btn-outline-primary w-100">登录后购买</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12 text-center text-muted py-5">暂无水果</div>
+        {% endfor %}
+    </div>
+    {% if pagination.pages > 1 %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            <li class="page-item {{ 'disabled' if not pagination.has_prev else '' }}">
+                <a class="page-link" href="{{ url_for('shop.index', page=pagination.prev_num, type_id=type_id, origin=origin) }}">上一页</a>
+            </li>
+            {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=1) %}
+            <li class="page-item {{ 'active' if p == pagination.page else '' }}">
+                <a class="page-link" href="{{ url_for('shop.index', page=p or 1, type_id=type_id, origin=origin) }}">{{ p or '…' }}</a>
+            </li>
+            {% endfor %}
+            <li class="page-item {{ 'disabled' if not pagination.has_next else '' }}">
+                <a class="page-link" href="{{ url_for('shop.index', page=pagination.next_num, type_id=type_id, origin=origin) }}">下一页</a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

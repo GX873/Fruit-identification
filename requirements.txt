@@ -1,0 +1,17 @@
+Flask
+Flask-Login
+Flask-SQLAlchemy
+PyMySQL
+Werkzeug
+Pillow
+numpy
+opencv-python
+PyYAML
+torch
+torchvision
+matplotlib
+tqdm
+pandas
+seaborn
+scipy
+wordcloud

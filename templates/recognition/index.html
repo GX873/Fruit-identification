@@ -1,0 +1,497 @@
+{% extends "base.html" %}
+{% block title %}水果识别 - 水果识别系统{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4">水果识别</h2>
+    <ul class="nav nav-tabs mb-3" id="recTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="single-tab" data-bs-toggle="tab" data-bs-target="#single" type="button">单张上传</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="batch-tab" data-bs-toggle="tab" data-bs-target="#batch" type="button">批量上传</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="camera-tab" data-bs-toggle="tab" data-bs-target="#camera" type="button">摄像头识别</button>
+        </li>
+    </ul>
+    <div class="tab-content" id="recTabContent">
+        <div class="tab-pane fade show active" id="single">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-5">
+                            <label class="form-label">选择图片（支持预览）</label>
+                            <input type="file" id="singleFile" class="form-control" accept="image/*">
+                            <div id="singlePreview" class="mt-2" style="display:none;"><img id="singlePreviewImg" src="" alt="预览" style="max-width:100%;max-height:280px;object-fit:contain;border-radius:8px"></div>
+                            <button type="button" id="singleBtn" class="btn btn-primary mt-2">识别</button>
+                            <button type="button" id="singleSaveBtn" class="btn btn-outline-success mt-2" style="display:none;">录入结果</button>
+                        </div>
+                        <div class="col-md-7">
+                            <div id="singleResult" class="alert alert-secondary">识别结果将显示在此（含识别框与置信度）</div>
+                            <div id="singleResultImage" style="display:none;"><img id="singleResultImg" src="" alt="" style="max-width:100%;max-height:360px;object-fit:contain;border-radius:8px"></div>
+                            <div id="singleDetections" class="mt-2 small" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="batch">
+            <div class="card">
+                <div class="card-body">
+                    <label class="form-label">多选图片（最多20张，可预览）</label>
+                    <input type="file" id="batchFiles" class="form-control" accept="image/*" multiple>
+                    <div id="batchPreview" class="d-flex flex-wrap gap-2 mt-2"></div>
+                    <button type="button" id="batchBtn" class="btn btn-primary mt-2">批量识别</button>
+                    <button type="button" id="batchSaveBtn" class="btn btn-outline-success mt-2" style="display:none;">一键录入结果</button>
+                    <div id="batchResults" class="mt-3"></div>
+                </div>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="camera">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-5">
+                            <video id="cameraVideo" autoplay playsinline style="width:100%;max-height:300px;background:#000;border-radius:8px"></video>
+                            <div class="mt-2">
+                                <button type="button" id="cameraStart" class="btn btn-primary">打开摄像头</button>
+                                <button type="button" id="cameraStop" class="btn btn-secondary" style="display:none;">关闭</button>
+                                <button type="button" id="cameraCapture" class="btn btn-success" style="display:none;">拍照识别</button>
+                                <button type="button" id="cameraSaveBtn" class="btn btn-outline-success" style="display:none;">录入结果</button>
+                            </div>
+                            <div id="cameraPreview" class="mt-2" style="display:none;"><img id="cameraPreviewImg" src="" alt="拍照预览" style="max-width:100%;max-height:200px;border-radius:8px"></div>
+                        </div>
+                        <div class="col-md-7">
+                            <div id="cameraResult" class="alert alert-secondary">拍照后识别结果将显示在此（含识别框）</div>
+                            <div id="cameraResultImage" style="display:none;"><img id="cameraResultImg" src="" alt="" style="max-width:100%;max-height:360px;object-fit:contain;border-radius:8px"></div>
+                            <div id="cameraDetections" class="mt-2 small" style="display:none;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <p class="mt-3"><a href="{{ url_for('recognition.records') }}">查看识别记录</a></p>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function(){
+  function percent(value) {
+    return (Number(value || 0) * 100).toFixed(1) + '%';
+  }
+
+  function detectionsToJson(data) {
+    if (data.bbox_json) {
+      return data.bbox_json;
+    }
+    return JSON.stringify(data.detections || []);
+  }
+
+  function renderDetectionList(container, detections) {
+    if (!detections || detections.length === 0) {
+      container.innerHTML = '';
+      container.style.display = 'none';
+      return;
+    }
+
+    var list = '<p class="mb-1"><strong>检测列表：</strong></p>';
+    list += '<table class="table table-sm table-bordered mb-0">';
+    list += '<thead><tr><th>类别</th><th>置信度</th><th>检测框[x1,y1,x2,y2]</th></tr></thead><tbody>';
+
+    detections.forEach(function(d){
+      list += '<tr>';
+      list += '<td>' + (d.class_name || '') + '</td>';
+      list += '<td>' + percent(d.confidence) + '</td>';
+      list += '<td>' + JSON.stringify(d.bbox || []) + '</td>';
+      list += '</tr>';
+    });
+
+    list += '</tbody></table>';
+
+    container.innerHTML = list;
+    container.style.display = 'block';
+  }
+
+  function saveRecognition(data, source, callback) {
+    if (!data) {
+      alert('没有可录入的识别结果');
+      return;
+    }
+
+    fetch('{{ url_for("recognition.save_result") }}', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        image_path: data.image_path,
+        annotated_image_path: data.annotated_image_path,
+        result_class: data.result_class,
+        confidence: data.confidence,
+        bbox_json: detectionsToJson(data),
+        source: source
+      }),
+      credentials: 'same-origin'
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d.ok) {
+        if (callback) {
+          callback(true);
+        } else {
+          alert('已录入');
+        }
+      } else {
+        if (callback) {
+          callback(false);
+        } else {
+          alert(d.msg || '录入失败');
+        }
+      }
+    })
+    .catch(function(){
+      if (callback) {
+        callback(false);
+      } else {
+        alert('录入失败，请检查后端接口');
+      }
+    });
+  }
+
+  // ======================
+  // 单张上传识别
+  // ======================
+  var singleFile = document.getElementById('singleFile');
+  var singlePreview = document.getElementById('singlePreview');
+  var singlePreviewImg = document.getElementById('singlePreviewImg');
+  var singleBtn = document.getElementById('singleBtn');
+  var singleSaveBtn = document.getElementById('singleSaveBtn');
+  var singleResult = document.getElementById('singleResult');
+  var singleResultImage = document.getElementById('singleResultImage');
+  var singleResultImg = document.getElementById('singleResultImg');
+  var singleDetections = document.getElementById('singleDetections');
+  var lastSingle = null;
+
+  singleFile.addEventListener('change', function(){
+    var f = this.files[0];
+
+    if (f) {
+      var u = URL.createObjectURL(f);
+      singlePreviewImg.src = u;
+      singlePreview.style.display = 'block';
+    } else {
+      singlePreview.style.display = 'none';
+    }
+
+    singleSaveBtn.style.display = 'none';
+    singleResultImage.style.display = 'none';
+    singleDetections.style.display = 'none';
+    singleResult.className = 'alert alert-secondary';
+    singleResult.innerHTML = '识别结果将显示在此（含识别框与置信度）';
+    lastSingle = null;
+  });
+
+  singleBtn.addEventListener('click', function(){
+    if (!singleFile.files || !singleFile.files[0]) {
+      alert('请先选择图片');
+      return;
+    }
+
+    var fd = new FormData();
+    fd.append('image', singleFile.files[0]);
+
+    singleBtn.disabled = true;
+    singleResult.className = 'alert alert-info';
+    singleResult.innerHTML = '正在识别，请稍候...';
+
+    fetch('{{ url_for("recognition.upload") }}', {
+      method: 'POST',
+      body: fd,
+      credentials: 'same-origin'
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      singleBtn.disabled = false;
+
+      if (data.ok) {
+        lastSingle = data;
+
+        var n = data.detections ? data.detections.length : 0;
+
+        if (n > 0) {
+          singleResult.innerHTML = '识别结果（共' + n + '个目标）：最高置信 <strong>' +
+            data.result_class + '</strong> ' + percent(data.confidence);
+          singleResult.className = 'alert alert-success';
+        } else {
+          singleResult.innerHTML = '未检测到目标';
+          singleResult.className = 'alert alert-warning';
+        }
+
+        singleResultImg.src = data.annotated_image_url || data.image_url;
+        singleResultImage.style.display = 'block';
+
+        renderDetectionList(singleDetections, data.detections);
+
+        singleSaveBtn.style.display = 'inline-block';
+      } else {
+        singleResult.innerHTML = data.msg || '识别失败';
+        singleResult.className = 'alert alert-danger';
+        singleResultImage.style.display = 'none';
+        singleDetections.style.display = 'none';
+        singleSaveBtn.style.display = 'none';
+      }
+    })
+    .catch(function(){
+      singleBtn.disabled = false;
+      singleResult.innerHTML = '请求失败，请检查后端服务是否启动';
+      singleResult.className = 'alert alert-danger';
+    });
+  });
+
+  singleSaveBtn.addEventListener('click', function(){
+    saveRecognition(lastSingle, 'single');
+  });
+
+  // ======================
+  // 批量识别
+  // ======================
+  var batchFiles = document.getElementById('batchFiles');
+  var batchPreview = document.getElementById('batchPreview');
+  var batchBtn = document.getElementById('batchBtn');
+  var batchSaveBtn = document.getElementById('batchSaveBtn');
+  var batchResults = document.getElementById('batchResults');
+  var lastBatch = [];
+
+  batchFiles.addEventListener('change', function(){
+    batchPreview.innerHTML = '';
+
+    var files = this.files;
+
+    for (var i = 0; i < Math.min(files.length, 20); i++) {
+      var div = document.createElement('div');
+      var img = document.createElement('img');
+
+      img.src = URL.createObjectURL(files[i]);
+      img.style.width = '80px';
+      img.style.height = '80px';
+      img.style.objectFit = 'cover';
+      img.style.borderRadius = '6px';
+
+      div.appendChild(img);
+      batchPreview.appendChild(div);
+    }
+
+    lastBatch = [];
+    batchSaveBtn.style.display = 'none';
+    batchResults.innerHTML = '';
+  });
+
+  batchBtn.addEventListener('click', function(){
+    if (!batchFiles.files || batchFiles.files.length === 0) {
+      alert('请选择图片');
+      return;
+    }
+
+    var fd = new FormData();
+
+    for (var i = 0; i < Math.min(batchFiles.files.length, 20); i++) {
+      fd.append('images', batchFiles.files[i]);
+    }
+
+    batchBtn.disabled = true;
+    batchResults.innerHTML = '<div class="alert alert-info">正在批量识别，请稍候...</div>';
+
+    fetch('{{ url_for("recognition.batch") }}', {
+      method: 'POST',
+      body: fd,
+      credentials: 'same-origin'
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      batchBtn.disabled = false;
+
+      if (!data.ok) {
+        batchResults.innerHTML = '<div class="alert alert-danger">' + (data.msg || '批量识别失败') + '</div>';
+        batchSaveBtn.style.display = 'none';
+        return;
+      }
+
+      lastBatch = data.results || [];
+
+      var html = '';
+
+      lastBatch.forEach(function(r, index){
+        var imgUrl = r.annotated_image_url || r.image_url;
+        var count = r.detections ? r.detections.length : 0;
+
+        html += '<div class="card d-inline-block me-3 mb-3" style="width:180px;vertical-align:top;">';
+        html += '<img src="' + imgUrl + '" class="card-img-top" style="height:130px;object-fit:cover;">';
+        html += '<div class="card-body p-2">';
+        html += '<p class="mb-1"><strong>第' + (index + 1) + '张</strong></p>';
+
+        if (r.ok === false) {
+          html += '<p class="text-danger mb-1">' + (r.msg || '识别失败') + '</p>';
+        } else {
+          html += '<p class="mb-1">结果：' + (r.result_class || '未识别') + '</p>';
+          html += '<p class="mb-1">置信度：' + percent(r.confidence) + '</p>';
+          html += '<p class="mb-0">目标数：' + count + '</p>';
+        }
+
+        html += '</div></div>';
+      });
+
+      batchResults.innerHTML = html || '<div class="alert alert-warning">没有可显示的识别结果</div>';
+
+      if (lastBatch.length) {
+        batchSaveBtn.style.display = 'inline-block';
+      } else {
+        batchSaveBtn.style.display = 'none';
+      }
+    })
+    .catch(function(){
+      batchBtn.disabled = false;
+      batchResults.innerHTML = '<div class="alert alert-danger">请求失败，请检查后端服务是否启动</div>';
+      batchSaveBtn.style.display = 'none';
+    });
+  });
+
+  batchSaveBtn.addEventListener('click', function(){
+    if (!lastBatch.length) {
+      alert('没有可录入的结果');
+      return;
+    }
+
+    var total = lastBatch.length;
+    var finished = 0;
+    var success = 0;
+
+    lastBatch.forEach(function(r){
+      saveRecognition(r, 'batch', function(ok){
+        finished++;
+        if (ok) {
+          success++;
+        }
+
+        if (finished === total) {
+          alert('已录入 ' + success + ' 条，共 ' + total + ' 条');
+        }
+      });
+    });
+  });
+
+  // ======================
+  // 摄像头识别
+  // ======================
+  var cameraVideo = document.getElementById('cameraVideo');
+  var cameraStart = document.getElementById('cameraStart');
+  var cameraStop = document.getElementById('cameraStop');
+  var cameraCapture = document.getElementById('cameraCapture');
+  var cameraSaveBtn = document.getElementById('cameraSaveBtn');
+  var cameraPreview = document.getElementById('cameraPreview');
+  var cameraPreviewImg = document.getElementById('cameraPreviewImg');
+  var cameraResult = document.getElementById('cameraResult');
+  var cameraResultImage = document.getElementById('cameraResultImage');
+  var cameraResultImg = document.getElementById('cameraResultImg');
+  var cameraDetections = document.getElementById('cameraDetections');
+  var stream = null;
+  var lastCamera = null;
+
+  cameraStart.addEventListener('click', function(){
+    navigator.mediaDevices.getUserMedia({ video: true })
+    .then(function(s){
+      stream = s;
+      cameraVideo.srcObject = s;
+      cameraStart.style.display = 'none';
+      cameraStop.style.display = 'inline-block';
+      cameraCapture.style.display = 'inline-block';
+    })
+    .catch(function(){
+      alert('无法访问摄像头。请检查浏览器权限，或使用 http://127.0.0.1:5000 访问。');
+    });
+  });
+
+  cameraStop.addEventListener('click', function(){
+    if (stream) {
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      stream = null;
+    }
+
+    cameraVideo.srcObject = null;
+    cameraStart.style.display = 'inline-block';
+    cameraStop.style.display = 'none';
+    cameraCapture.style.display = 'none';
+    cameraSaveBtn.style.display = 'none';
+    lastCamera = null;
+  });
+
+  cameraCapture.addEventListener('click', function(){
+    if (!cameraVideo.videoWidth || !cameraVideo.videoHeight) {
+      alert('摄像头尚未准备好');
+      return;
+    }
+
+    var canvas = document.createElement('canvas');
+    canvas.width = cameraVideo.videoWidth;
+    canvas.height = cameraVideo.videoHeight;
+    canvas.getContext('2d').drawImage(cameraVideo, 0, 0);
+
+    var dataUrl = canvas.toDataURL('image/jpeg');
+
+    cameraPreviewImg.src = dataUrl;
+    cameraPreview.style.display = 'block';
+
+    cameraCapture.disabled = true;
+    cameraResult.className = 'alert alert-info';
+    cameraResult.innerHTML = '正在识别，请稍候...';
+
+    fetch('{{ url_for("recognition.camera") }}', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: dataUrl }),
+      credentials: 'same-origin'
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      cameraCapture.disabled = false;
+
+      if (data.ok) {
+        lastCamera = data;
+
+        var cn = data.detections ? data.detections.length : 0;
+
+        if (cn > 0) {
+          cameraResult.innerHTML = '识别结果（共' + cn + '个目标）：最高置信 <strong>' +
+            data.result_class + '</strong> ' + percent(data.confidence);
+          cameraResult.className = 'alert alert-success';
+        } else {
+          cameraResult.innerHTML = '未检测到目标';
+          cameraResult.className = 'alert alert-warning';
+        }
+
+        cameraResultImg.src = data.annotated_image_url || data.image_url;
+        cameraResultImage.style.display = 'block';
+
+        renderDetectionList(cameraDetections, data.detections);
+
+        cameraSaveBtn.style.display = 'inline-block';
+      } else {
+        cameraResult.innerHTML = data.msg || '识别失败';
+        cameraResult.className = 'alert alert-danger';
+        cameraResultImage.style.display = 'none';
+        cameraDetections.style.display = 'none';
+        cameraSaveBtn.style.display = 'none';
+        lastCamera = null;
+      }
+    })
+    .catch(function(){
+      cameraCapture.disabled = false;
+      cameraResult.innerHTML = '请求失败，请检查后端服务是否启动';
+      cameraResult.className = 'alert alert-danger';
+    });
+  });
+
+  cameraSaveBtn.addEventListener('click', function(){
+    saveRecognition(lastCamera, 'camera');
+  });
+})();
+</script>
+{% endblock %}

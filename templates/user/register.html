@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}用户注册 - 水果识别系统{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 520px; margin-top: 60px;">
+    <div class="card shadow-sm">
+        <div class="card-header text-center">
+            <h4 class="mb-0">用户注册</h4>
+        </div>
+
+        <div class="card-body">
+            <form method="post" action="{{ url_for('auth.register') }}">
+                <div class="mb-3">
+                    <label class="form-label">用户名</label>
+                    <input type="text" name="username" class="form-control" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">密码</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">确认密码</label>
+                    <input type="password" name="confirm_password" class="form-control" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">手机号</label>
+                    <input type="text" name="phone" class="form-control">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">邮箱</label>
+                    <input type="email" name="email" class="form-control">
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">注册</button>
+            </form>
+
+            <div class="text-center mt-3">
+                已有账号？
+                <a href="{{ url_for('auth.login') }}">去登录</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+train: ./FruitData/images/train
+val: ./FruitData/images/val
+test: ./FruitData/images/test
+
+nc: 8
+names: ['apple', 'banana', 'dragon fruit', 'guava', 'oren', 'pear', 'pineapple', 'sugar apple']
